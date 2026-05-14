@@ -1428,6 +1428,61 @@ function loadHS() {
 }
 function saveHS(arr) { localStorage.setItem('cipher_hs', JSON.stringify(arr)); }
 
+
+// ── Combined submit: lokal + global in einem Schritt ──────
+async function submitAndShow(which) {
+  const inputId  = which === 'go' ? 'nameInput' : 'nameInputV';
+  const msgId    = which === 'go' ? 'goSubmitMsg' : 'vicSubmitMsg';
+  const btnId    = which === 'go' ? 'goBtnSubmit' : 'vicBtnSubmit';
+
+  const callsign = (document.getElementById(inputId).value.trim().toUpperCase() || '').substring(0, 8);
+  const msgEl    = document.getElementById(msgId);
+  const btn      = document.getElementById(btnId);
+
+  if (!callsign) {
+    msgEl.style.color = 'var(--red)';
+    msgEl.textContent = 'RUFZEICHEN EINGEBEN';
+    setTimeout(() => { msgEl.textContent = ''; }, 2500);
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '... SENDE';
+
+  // 1) Lokal speichern
+  const arr = loadHS();
+  arr.push({ name: callsign, score });
+  arr.sort((a, b) => b.score - a.score);
+  saveHS(arr.slice(0, 10));
+
+  // 2) Global auf Supabase
+  try {
+    await sbFetch('scores?select=id', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: JSON.stringify({ callsign, score, kills }),
+    });
+    msgEl.style.color = 'var(--green)';
+    msgEl.textContent = '✓ GLOBAL GESPEICHERT';
+  } catch(e) {
+    msgEl.style.color = 'var(--red)';
+    msgEl.textContent = 'OFFLINE — NUR LOKAL GESPEICHERT';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '&#9654; Eintragen & Rangliste';
+
+  // 3) Globale Rangliste öffnen (mit vorausgefülltem Score)
+  glbPendingScore = 0; // schon eingetragen, kein zweites Mal
+  glbPendingKills = 0;
+  document.getElementById('glbForm').style.display = 'none';
+  document.getElementById('glbScorePreview').textContent = '';
+  setTimeout(() => {
+    showScreen('glbScreen');
+    glbLoad();
+  }, 800);
+}
+
 function saveScore() {
   const name = (document.getElementById('nameInput').value.trim().toUpperCase() || 'ANON').substring(0, 8);
   addHS(name, score);
