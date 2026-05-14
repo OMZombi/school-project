@@ -1353,9 +1353,8 @@ async function glbSubmit() {
 }
 
 function glbBack() {
-  if (state === 'gameover') showScreen('gameoverScreen');
-  else if (state === 'victory') showScreen('victoryScreen');
-  else showScreen('menuScreen');
+  // Nach Game Over / Victory zurück zum Menü, nicht zum End-Screen
+  showScreen('menuScreen');
 }
 
 // pending score — wird nur vom Spiel gesetzt, nicht manuell eingebbar
@@ -1470,10 +1469,11 @@ async function submitAndShow(which) {
   }
 
   btn.disabled = false;
-  btn.textContent = '&#9654; Eintragen & Rangliste';
+  btn.textContent = '▶ Eintragen & Rangliste';
 
-  // 3) Globale Rangliste öffnen (mit vorausgefülltem Score)
-  glbPendingScore = 0; // schon eingetragen, kein zweites Mal
+  // 3) Globale Rangliste öffnen — state auf menu setzen damit Zurück-Button zum Menü geht
+  state = 'menu';
+  glbPendingScore = 0;
   glbPendingKills = 0;
   document.getElementById('glbForm').style.display = 'none';
   document.getElementById('glbScorePreview').textContent = '';
