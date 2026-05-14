@@ -572,16 +572,53 @@
     <div class="title-line">Operation Belkan War</div>
     <div class="title-main">CIPHER</div>
     <div class="title-sub">Logbuch eines Phantoms</div>
-    <button class="btn" onclick="startGame()">▶ Mission Start</button>
+    <button class="btn" onclick="showScreen('storyScreen');buildMissionList()">📖 Story Mode</button>
+    <button class="btn" onclick="startArcade()">∞ Arcade Mode</button>
     <button class="btn btn-secondary" onclick="showScreen('hsScreen')">Lokale Bestenliste</button>
     <button class="btn btn-secondary" onclick="openLeaderboard()">🌐 Globales Leaderboard</button>
     <div class="controls-hint">
       <span>WASD</span> / Pfeiltasten — Fliegen<br>
       <span>SPACE</span> — Kanone &nbsp;&nbsp; <span>X</span> — Rakete<br>
-      <span>ESC</span> — Pause<br>
-      <span style="color:var(--accent2)">Touch</span> — Joystick + Buttons
+      <span>ESC</span> — Pause
     </div>
     <div style="position:absolute;bottom:14px;font-size:9px;color:var(--border);letter-spacing:2px">OSEAN CONTINENTAL CONFLICT · 1995</div>
+  </div>
+
+  <!-- STORY SELECT SCREEN -->
+  <div class="screen hidden" id="storyScreen">
+    <div class="title-line">Story Mode</div>
+    <div class="title-main" style="font-size:36px">MISSIONEN</div>
+    <div class="divider"></div>
+    <div id="missionList" style="width:100%;max-width:480px;display:flex;flex-direction:column;gap:6px;max-height:380px;overflow-y:auto"></div>
+    <div class="divider"></div>
+    <button class="btn btn-secondary" onclick="showScreen('menuScreen')">◀ Zurück</button>
+  </div>
+
+  <!-- BRIEFING SCREEN -->
+  <div class="screen hidden" id="briefingScreen">
+    <div class="title-line" id="briefMissionNum">Mission 01</div>
+    <div class="title-main" style="font-size:32px" id="briefTitle">OPERATION ALPHA</div>
+    <div class="divider"></div>
+    <div id="briefText" style="font-family:'Rajdhani',sans-serif;font-size:13px;color:var(--text);text-align:center;max-width:440px;line-height:1.8;letter-spacing:1px;margin-bottom:8px"></div>
+    <div style="font-size:9px;letter-spacing:3px;color:var(--accent);margin:8px 0 16px">ZIEL</div>
+    <div id="briefObjective" style="font-size:12px;color:var(--text-bright);letter-spacing:2px;text-align:center;margin-bottom:20px"></div>
+    <div class="divider"></div>
+    <button class="btn" onclick="startMission()">▶ Mission starten</button>
+    <button class="btn btn-secondary" style="margin-top:6px" onclick="showScreen('storyScreen')">◀ Zurück</button>
+  </div>
+
+  <!-- MISSION COMPLETE SCREEN -->
+  <div class="screen hidden" id="missionCompleteScreen">
+    <div class="title-line" id="mcMissionNum">Mission 01</div>
+    <div class="title-main" style="font-size:36px;color:var(--accent)" id="mcTitle">MISSION COMPLETE</div>
+    <div class="divider"></div>
+    <div class="screen-label">Score</div>
+    <div class="big-number" id="mcScore">0</div>
+    <div class="score-detail" id="mcKills">0 Abschüsse</div>
+    <div style="font-size:10px;letter-spacing:3px;color:var(--accent2);margin-top:8px" id="mcNextLabel"></div>
+    <div class="divider"></div>
+    <button class="btn" id="mcNextBtn" onclick="nextMission()">▶ Weiter</button>
+    <button class="btn btn-secondary" style="margin-top:6px" onclick="showScreen('menuScreen')">Hauptmenü</button>
   </div>
 
   <!-- HIGHSCORE SCREEN -->
@@ -596,7 +633,7 @@
 
   <!-- GAME OVER SCREEN -->
   <div class="screen hidden" id="gameoverScreen">
-    <div class="title-line">Mission Failed</div>
+    <div class="title-line" id="goModeLabel">Mission Failed</div>
     <div class="title-main" style="font-size:42px;color:var(--red)">SHOT DOWN</div>
     <div class="divider"></div>
     <div class="screen-label">Endpunktzahl</div>
@@ -687,6 +724,7 @@ const ctx    = canvas.getContext('2d');
 let state = 'menu'; // menu | playing | paused | gameover | victory
 let score = 0, kills = 0, wave = 1;
 const MAX_WAVE = 5;
+let MAX_WAVE_CURRENT = 5; // set per mode
 const MAX_HEALTH = 5;
 const MAX_MISSILES = 8;
 let health, missiles;
@@ -935,10 +973,35 @@ const ENEMY_TYPES = {
     w: 16, h: 18, color: '#2a4a5a', hp: 1, score: 150,
     shootInterval: 200, bulletSpeed: 4, movePattern: 'zigzag'
   },
+  // New enemy types for Story Mode
+  stealth: {
+    w: 18, h: 20, color: '#1a3a1a', hp: 2, score: 200,
+    shootInterval: 90, bulletSpeed: 3.5, movePattern: 'sine'
+  },
+  gunship: {
+    w: 34, h: 36, color: '#3a3a1a', hp: 5, score: 400,
+    shootInterval: 50, bulletSpeed: 2, movePattern: 'straight'
+  },
+  interceptor: {
+    w: 14, h: 16, color: '#1a2a4a', hp: 1, score: 180,
+    shootInterval: 60, bulletSpeed: 5.5, movePattern: 'zigzag'
+  },
+  bomber: {
+    w: 38, h: 34, color: '#2a1a3a', hp: 4, score: 350,
+    shootInterval: 100, bulletSpeed: 1.5, movePattern: 'straight'
+  },
   boss: {
     w: 56, h: 60, color: '#3a2a1a', hp: 40, score: 2000,
     shootInterval: 40, bulletSpeed: 3.5, movePattern: 'boss'
-  }
+  },
+  boss2: {
+    w: 60, h: 64, color: '#1a1a3a', hp: 55, score: 3000,
+    shootInterval: 35, bulletSpeed: 4, movePattern: 'boss'
+  },
+  boss3: {
+    w: 68, h: 72, color: '#2a0a0a', hp: 80, score: 5000,
+    shootInterval: 28, bulletSpeed: 4.5, movePattern: 'boss'
+  },
 };
 
 function createEnemy(type, x, y) {
@@ -1140,36 +1203,230 @@ function spawnExplosion(x, y, big = false) {
   spawnParticles(x, y, big ? 20 : 8, '#ffffff', big ? 3 : 2, big ? 20 : 15);
 }
 
+// ═══════════════════════════════════════════════════════
+//  STORY MISSIONS
+// ═══════════════════════════════════════════════════════
+const MISSIONS = [
+  {
+    id: 1,
+    name: 'OPERATION ALPHA DAGGER',
+    location: 'Belkan Border · Ustio',
+    briefing: 'Belkanische Verbände überqueren die Grenze. Erster Feindkontakt gemeldet. Klären Sie den Luftraum und sichern Sie den Korridor für Bodentruppen.',
+    objective: 'Alle Feindflugzeuge abschießen · 3 Wellen',
+    waves: 3,
+    difficulty: 1,
+    waveConfigs: [
+      [{type:'fighter', count:4}],
+      [{type:'fighter', count:4}, {type:'fast', count:2}],
+      [{type:'heavy', count:3}, {type:'fighter', count:2}],
+    ]
+  },
+  {
+    id: 2,
+    name: 'OPERATION TANGO LINE',
+    location: 'Hoffnung · Belka',
+    briefing: 'Belkanische Verstärkung rollt an. Schnelle Abfangjäger sollen unsere Aufklärungsdrohnen abfangen. Eliminieren Sie die Bedrohung bevor die Drohnen ausfallen.',
+    objective: 'Abfangjäger neutralisieren · 3 Wellen',
+    waves: 3,
+    difficulty: 1.2,
+    waveConfigs: [
+      [{type:'fast', count:5}],
+      [{type:'interceptor', count:4}, {type:'fighter', count:2}],
+      [{type:'interceptor', count:3}, {type:'fast', count:3}, {type:'fighter', count:2}],
+    ]
+  },
+  {
+    id: 3,
+    name: 'OPERATION IRON RAMPART',
+    location: 'Schayne Plains · Belka',
+    briefing: 'Schwere Bomberverbände bedrohen unsere Versorgungslinien. Die Bomber sind langsam aber stark gepanzert. Priorisieren Sie die Gunships — sie schützen die Bomber.',
+    objective: 'Bomber & Gunships zerstören · 4 Wellen',
+    waves: 4,
+    difficulty: 1.4,
+    waveConfigs: [
+      [{type:'gunship', count:2}, {type:'fighter', count:3}],
+      [{type:'bomber', count:2}, {type:'fast', count:3}],
+      [{type:'gunship', count:2}, {type:'bomber', count:2}, {type:'fighter', count:2}],
+      [{type:'gunship', count:3}, {type:'bomber', count:2}, {type:'interceptor', count:2}],
+    ]
+  },
+  {
+    id: 4,
+    name: 'OPERATION VALKYRIE',
+    location: 'Glatisant · Belka',
+    briefing: 'GELB-Staffel — Belkas beste Asse — wurde gesichtet. Tarnkappenflugzeuge und Abfangjäger arbeiten koordiniert. Halten Sie die Formation und eliminieren Sie die Asse.',
+    objective: 'GELB-Staffel ausschalten · 4 Wellen + Zwischenboss',
+    waves: 4,
+    difficulty: 1.6,
+    waveConfigs: [
+      [{type:'stealth', count:4}, {type:'fast', count:2}],
+      [{type:'stealth', count:3}, {type:'interceptor', count:3}],
+      [{type:'stealth', count:4}, {type:'gunship', count:2}],
+      [{type:'boss', count:1}, {type:'stealth', count:2}],
+    ]
+  },
+  {
+    id: 5,
+    name: 'OPERATION GEHENNA',
+    location: 'Anfang · Belka',
+    briefing: 'Belka setzt Massen-Luftangriffe ein. Städte werden bombardiert. Alle verfügbaren Kräfte mobilisiert. Der Himmel über Anfang muss um jeden Preis gehalten werden.',
+    objective: 'Massenangriff abwehren · 5 Wellen',
+    waves: 5,
+    difficulty: 1.8,
+    waveConfigs: [
+      [{type:'fighter', count:6}, {type:'fast', count:2}],
+      [{type:'bomber', count:3}, {type:'gunship', count:2}],
+      [{type:'interceptor', count:5}, {type:'stealth', count:2}],
+      [{type:'heavy', count:4}, {type:'bomber', count:2}, {type:'fast', count:3}],
+      [{type:'boss2', count:1}, {type:'fighter', count:4}],
+    ]
+  },
+  {
+    id: 6,
+    name: 'OPERATION ZERO REQUIEM',
+    location: 'Mount Schirm · Belka',
+    briefing: 'Nukleare Aktivität bestätigt. Belka stationiert strategische Bomber mit Sonderwaffen. Cipher — dies ist kein normaler Auftrag. Alles hängt von Ihrem Erfolg ab.',
+    objective: 'Nukleare Bedrohung eliminieren · 5 Wellen',
+    waves: 5,
+    difficulty: 2.0,
+    waveConfigs: [
+      [{type:'stealth', count:5}, {type:'interceptor', count:3}],
+      [{type:'bomber', count:4}, {type:'gunship', count:3}],
+      [{type:'boss', count:1}, {type:'fast', count:4}],
+      [{type:'stealth', count:4}, {type:'bomber', count:3}, {type:'gunship', count:2}],
+      [{type:'boss2', count:1}, {type:'stealth', count:3}, {type:'interceptor', count:2}],
+    ]
+  },
+  {
+    id: 7,
+    name: 'OPERATION JUDGEMENT DAY',
+    location: 'Avalon Dam · Belka',
+    briefing: 'PIXY — ehemaliger Kamerad, jetzt Verräter. Er will die Welt mit der V2-Rakete in Brand setzen. Die letzte Konfrontation. Cipher gegen den Solo Wing Pixy. Ende der Lügen.',
+    objective: 'PIXY besiegen — Finaler Kampf · 5 Wellen',
+    waves: 5,
+    difficulty: 2.5,
+    waveConfigs: [
+      [{type:'stealth', count:4}, {type:'interceptor', count:4}],
+      [{type:'boss', count:1}, {type:'gunship', count:2}],
+      [{type:'bomber', count:3}, {type:'stealth', count:4}, {type:'fast', count:3}],
+      [{type:'boss2', count:1}, {type:'heavy', count:3}, {type:'interceptor', count:3}],
+      [{type:'boss3', count:1}],  // PIXY — Morgan
+    ]
+  },
+];
+
+// Game mode
+let gameMode = 'story'; // 'story' | 'arcade'
+let currentMission = 0;  // index into MISSIONS
+let missionUnlocked = 0; // highest unlocked (0-based)
+
+// ── Story UI ────────────────────────────────────────────
+function buildMissionList() {
+  // Load progress
+  try { missionUnlocked = parseInt(localStorage.getItem('cipher_mission') || '0'); } catch{}
+  const el = document.getElementById('missionList');
+  el.innerHTML = MISSIONS.map((m, i) => {
+    const locked = i > missionUnlocked;
+    const done   = i < missionUnlocked;
+    return `<div style="
+      display:flex;justify-content:space-between;align-items:center;
+      padding:10px 16px;border:1px solid ${locked ? 'var(--border)' : done ? 'rgba(75,200,122,0.3)' : 'var(--accent)'};
+      background:${locked ? 'transparent' : done ? 'rgba(75,200,122,0.05)' : 'var(--accent-dim)'};
+      cursor:${locked ? 'not-allowed' : 'pointer'};
+      opacity:${locked ? 0.4 : 1};
+      font-size:11px;letter-spacing:2px;
+    " onclick="${locked ? '' : `selectMission(${i})`}">
+      <span style="color:var(--accent);width:28px">0${m.id}</span>
+      <span style="flex:1;color:var(--text-bright)">${m.name}</span>
+      <span style="color:${locked ? 'var(--border)' : done ? 'var(--green)' : 'var(--accent)'};font-size:9px">
+        ${locked ? '🔒 GESPERRT' : done ? '✓ ABGESCHLOSSEN' : '▶ SPIELEN'}
+      </span>
+    </div>`;
+  }).join('');
+}
+
+function selectMission(idx) {
+  currentMission = idx;
+  const m = MISSIONS[idx];
+  document.getElementById('briefMissionNum').textContent = 'Mission 0' + m.id;
+  document.getElementById('briefTitle').textContent = m.name;
+  document.getElementById('briefText').textContent = m.briefing;
+  document.getElementById('briefObjective').textContent = m.objective;
+  showScreen('briefingScreen');
+}
+
+function startMission() {
+  gameMode = 'story';
+  const m = MISSIONS[currentMission];
+  startGameCore(m.waves);
+}
+
+function startArcade() {
+  gameMode = 'arcade';
+  startGameCore(Infinity);
+}
+
 // ── Wave spawning ──────────────────────────────────────
 function spawnWave(w) {
   bossActive = false;
-  const configs = [
-    // wave 1
-    [{type:'fighter', count:5}],
-    // wave 2
-    [{type:'fighter', count:4}, {type:'fast', count:3}],
-    // wave 3
-    [{type:'fighter', count:4}, {type:'heavy', count:2}, {type:'fast', count:2}],
-    // wave 4
-    [{type:'heavy', count:4}, {type:'fast', count:4}],
-    // wave 5 — BOSS
-    [{type:'boss', count:1}, {type:'fighter', count:3}],
-  ];
-  const cfg = configs[Math.min(w - 1, configs.length - 1)];
-  cfg.forEach(group => {
-    for (let i = 0; i < group.count; i++) {
-      const x = rnd(60, 740);
-      const y = rnd(-300, -40);
-      enemies.push(createEnemy(group.type, x, y));
-      if (group.type === 'boss') bossActive = true;
-    }
-  });
+
+  if (gameMode === 'story') {
+    const m = MISSIONS[currentMission];
+    const diff = m.difficulty;
+    const cfg = m.waveConfigs[Math.min(w - 1, m.waveConfigs.length - 1)];
+    cfg.forEach(group => {
+      for (let i = 0; i < group.count; i++) {
+        const x = rnd(60, 740);
+        const y = rnd(-300, -40);
+        const e = createEnemy(group.type, x, y);
+        // Scale HP/speed by difficulty
+        e.hp = Math.ceil(e.hp * diff);
+        e.maxHp = e.hp;
+        e.bulletSpeed *= (0.8 + diff * 0.2);
+        enemies.push(e);
+        if (group.type.startsWith('boss')) bossActive = true;
+      }
+    });
+  } else {
+    // Arcade: every 5 waves escalate
+    const tier = Math.floor((w - 1) / 5);
+    const wInTier = ((w - 1) % 5) + 1;
+    const diff = 1 + tier * 0.4;
+    const arcadeWaves = [
+      [{type:'fighter', count: 4 + tier}],
+      [{type:'fighter', count: 3 + tier}, {type:'fast', count: 2 + tier}],
+      [{type:'heavy', count: 2 + tier}, {type:'interceptor', count: 2 + tier}],
+      [{type:'stealth', count: 2 + tier}, {type:'bomber', count: 1 + tier}, {type:'gunship', count: 1 + tier}],
+      // Wave 5, 10, 15... = Boss wave
+      tier < 1 ? [{type:'boss', count:1}, {type:'fighter', count:2}] :
+      tier < 2 ? [{type:'boss2', count:1}, {type:'stealth', count:2}] :
+                 [{type:'boss3', count:1}, {type:'gunship', count:2}],
+    ];
+    const cfg = arcadeWaves[Math.min(wInTier - 1, arcadeWaves.length - 1)];
+    cfg.forEach(group => {
+      for (let i = 0; i < group.count; i++) {
+        const x = rnd(60, 740);
+        const y = rnd(-300, -40);
+        const e = createEnemy(group.type, x, y);
+        e.hp = Math.ceil(e.hp * diff);
+        e.maxHp = e.hp;
+        e.bulletSpeed *= (0.85 + diff * 0.15);
+        enemies.push(e);
+        if (group.type.startsWith('boss')) bossActive = true;
+      }
+    });
+  }
   announceWave(w);
 }
 
 function announceWave(w) {
   const el = document.getElementById('waveAnnounce');
   document.getElementById('waveNum').textContent = w;
+  // In arcade: show tier
+  if (gameMode === 'arcade') {
+    const tier = Math.floor((w - 1) / 5) + 1;
+    document.getElementById('waveNum').textContent = w + (tier > 1 ? ' [T' + tier + ']' : '');
+  }
   el.classList.add('show');
   setTimeout(() => el.classList.remove('show'), 2500);
 }
@@ -1234,8 +1491,11 @@ function rectsOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
 }
 
 // ── Game loop ──────────────────────────────────────────
-function startGame() {
+function startGame() { selectMission(0); } // legacy — opens briefing
+
+function startGameCore(totalWaves) {
   score = 0; kills = 0; wave = 1;
+  MAX_WAVE_CURRENT = totalWaves;
   health = MAX_HEALTH;
   missiles = MAX_MISSILES;
   player = createPlayer();
@@ -1244,6 +1504,9 @@ function startGame() {
   waveActive = false; waveTimer = 60;
   initStars(); initStreaks();
   buildHealthBar(); updateMissileBar(); updateHUD();
+  // Update HUD mode label
+  document.getElementById('hudWave').parentElement.querySelector('.hud-label').textContent =
+    gameMode === 'arcade' ? 'WELLE (∞)' : 'WELLE';
   showScreen(null);
   document.getElementById('hud').classList.add('active');
   state = 'playing';
@@ -1380,6 +1643,35 @@ function openLeaderboardWithScore() {
   glbLoad();
 }
 
+function missionVictory() {
+  state = 'missioncomplete';
+  document.getElementById('hud').classList.remove('active');
+  document.getElementById('touchControls').classList.remove('active');
+  const m = MISSIONS[currentMission];
+  document.getElementById('mcMissionNum').textContent = 'Mission 0' + m.id;
+  document.getElementById('mcTitle').textContent = m.id === 7 ? 'KRIEG BEENDET' : 'MISSION COMPLETE';
+  document.getElementById('mcScore').textContent = score;
+  document.getElementById('mcKills').textContent = kills + ' Abschüsse';
+  const isLast = currentMission >= MISSIONS.length - 1;
+  document.getElementById('mcNextLabel').textContent = isLast ? 'ALLE MISSIONEN ABGESCHLOSSEN' : 'Nächste: ' + MISSIONS[currentMission + 1].name;
+  document.getElementById('mcNextBtn').textContent = isLast ? '🏆 Zum Menü' : '▶ Nächste Mission';
+  // Unlock next mission
+  if (currentMission + 1 > missionUnlocked) {
+    missionUnlocked = currentMission + 1;
+    try { localStorage.setItem('cipher_mission', missionUnlocked); } catch {}
+  }
+  setTimeout(() => showScreen('missionCompleteScreen'), 600);
+}
+
+function nextMission() {
+  if (currentMission >= MISSIONS.length - 1) {
+    showScreen('menuScreen');
+    return;
+  }
+  currentMission++;
+  selectMission(currentMission);
+}
+
 function quitToMenu() {
   state = 'menu';
   document.getElementById('hud').classList.remove('active');
@@ -1405,7 +1697,11 @@ function playerDie() {
   document.getElementById('touchControls').classList.remove('active');
   document.getElementById('goScore').textContent = score;
   document.getElementById('goKills').textContent = kills + ' Abschüsse';
-  document.getElementById('goWave').textContent = 'Welle ' + wave + ' erreicht';
+  document.getElementById('goWave').textContent =
+    gameMode === 'arcade' ? 'Welle ' + wave + ' (Arcade)' :
+    'Mission ' + MISSIONS[currentMission].id + ' · Welle ' + wave;
+  document.getElementById('goModeLabel').textContent =
+    gameMode === 'arcade' ? 'Arcade Mode — Game Over' : 'Mission Failed';
   document.getElementById('nameInput').value = '';
   setTimeout(() => showScreen('gameoverScreen'), 600);
 }
@@ -1541,11 +1837,14 @@ function loop(ts) {
     }
   }
   if (waveActive && enemies.length === 0) {
-    if (wave >= MAX_WAVE) { victory(); return; }
+    if (gameMode === 'story' && wave >= MAX_WAVE_CURRENT) {
+      missionVictory(); return;
+    } else if (gameMode === 'arcade' && wave >= MAX_WAVE_CURRENT) {
+      victory(); return;
+    }
     wave++;
     waveActive = false;
     waveTimer = 120;
-    // bonus missiles
     missiles = Math.min(MAX_MISSILES, missiles + 3);
     updateMissileBar();
     updateHUD();
