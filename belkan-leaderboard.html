@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIPHER — Globale Bestenliste</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@200;400;700&family=Rajdhani:wght@300;600&display=swap');
+
+  :root {
+    --bg: #060809;
+    --panel: #0b0f14;
+    --border: #192330;
+    --border2: #243040;
+    --accent: #c8a84b;
+    --accent-dim: rgba(200,168,75,0.15);
+    --accent2: #4b8fc8;
+    --red: #c84b4b;
+    --green: #4bc87a;
+    --text: #7a9ab0;
+    --text-bright: #c8dce8;
+    --gold: #ffd060;
+    --silver: #b0c8d8;
+    --bronze: #c87840;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; background: var(--bg); color: var(--text-bright); font-family: 'Share Tech Mono', monospace; overflow-x: hidden; }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 80%, rgba(200,168,75,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 20%, rgba(75,143,200,0.04) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,0.06) 3px, rgba(0,0,0,0.06) 4px);
+    pointer-events: none; z-index: 1;
+  }
+
+  .page { position: relative; z-index: 2; max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; min-height: 100vh; }
+
+  .header { display: flex; flex-direction: column; align-items: center; margin-bottom: 48px; position: relative; }
+  .header-line { font-size: 9px; letter-spacing: 8px; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; opacity: 0.8; }
+  .header-title { font-family: 'Oswald', sans-serif; font-size: 56px; font-weight: 700; letter-spacing: 4px; color: var(--text-bright); text-shadow: 0 0 60px rgba(200,168,75,0.2); line-height: 1; }
+  .header-sub { font-family: 'Rajdhani', sans-serif; font-size: 11px; letter-spacing: 10px; color: var(--text); margin-top: 8px; text-transform: uppercase; }
+  .header::before, .header::after { content: ''; position: absolute; width: 40px; height: 40px; border-color: rgba(200,168,75,0.25); border-style: solid; top: 0; }
+  .header::before { left: 0; border-width: 2px 0 0 2px; }
+  .header::after  { right: 0; border-width: 2px 2px 0 0; }
+
+  .divider { width: 100%; height: 1px; background: linear-gradient(90deg, transparent, var(--border2), rgba(200,168,75,0.3), var(--border2), transparent); margin: 28px 0; }
+
+  .submit-panel { background: var(--panel); border: 1px solid var(--border); padding: 24px 28px; margin-bottom: 32px; position: relative; }
+  .submit-panel::before { content: 'SCORE EINTRAGEN'; position: absolute; top: -9px; left: 20px; font-size: 8px; letter-spacing: 4px; color: var(--accent); background: var(--panel); padding: 0 8px; }
+
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-label { font-size: 8px; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; }
+  .form-input { font-family: 'Share Tech Mono', monospace; font-size: 14px; letter-spacing: 3px; background: rgba(0,0,0,0.4); border: 1px solid var(--border2); color: var(--text-bright); padding: 10px 14px; outline: none; text-transform: uppercase; transition: border-color 0.2s; min-width: 0; }
+  .form-input:focus { border-color: var(--accent); }
+  .form-input::placeholder { color: var(--border2); letter-spacing: 2px; }
+  #inputCallsign { width: 160px; }
+  #inputScore    { width: 140px; }
+  #inputKills    { width: 100px; }
+
+  .submit-btn { font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; background: transparent; border: 1px solid var(--accent); color: var(--accent); padding: 10px 28px; cursor: pointer; transition: all 0.2s; align-self: flex-end; height: 42px; }
+  .submit-btn:hover { background: var(--accent); color: var(--bg); box-shadow: 0 0 24px rgba(200,168,75,0.35); }
+  .submit-btn:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
+
+  #submitMsg { font-size: 10px; letter-spacing: 2px; margin-top: 10px; height: 16px; transition: color 0.2s; }
+  #submitMsg.ok  { color: var(--green); }
+  #submitMsg.err { color: var(--red); }
+
+  .controls-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  .filter-btns { display: flex; gap: 4px; }
+  .filter-btn { font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; background: transparent; border: 1px solid var(--border2); color: var(--text); padding: 6px 14px; cursor: pointer; transition: all 0.15s; }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+
+  .refresh-btn { font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: 2px; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 6px 14px; cursor: pointer; transition: all 0.15s; display: flex; align-items: center; gap: 6px; }
+  .refresh-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  .refresh-icon { display: inline-block; }
+  .refresh-btn.spinning .refresh-icon { animation: spin 0.6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .lb-header { display: grid; grid-template-columns: 52px 1fr 110px 90px 100px; padding: 8px 16px; font-size: 8px; letter-spacing: 3px; color: var(--text); border-bottom: 1px solid var(--border2); text-transform: uppercase; margin-bottom: 4px; }
+
+  .lb-row { display: grid; grid-template-columns: 52px 1fr 110px 90px 100px; padding: 12px 16px; border: 1px solid transparent; margin-bottom: 3px; transition: all 0.15s; position: relative; align-items: center; }
+  .lb-row:hover { background: rgba(255,255,255,0.02); border-color: var(--border); }
+  .lb-row.rank-1 { background: rgba(255,208,96,0.05); border-color: rgba(255,208,96,0.2); }
+  .lb-row.rank-2 { background: rgba(176,200,216,0.04); border-color: rgba(176,200,216,0.15); }
+  .lb-row.rank-3 { background: rgba(200,120,64,0.04); border-color: rgba(200,120,64,0.15); }
+
+  .lb-row::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; }
+  .lb-row.rank-1::after { background: var(--gold); }
+  .lb-row.rank-2::after { background: var(--silver); }
+  .lb-row.rank-3::after { background: var(--bronze); }
+
+  .lb-rank { font-family: 'Oswald', sans-serif; font-size: 20px; font-weight: 200; color: var(--border2); letter-spacing: 1px; }
+  .lb-row.rank-1 .lb-rank { color: var(--gold); font-weight: 700; font-size: 22px; }
+  .lb-row.rank-2 .lb-rank { color: var(--silver); font-weight: 400; }
+  .lb-row.rank-3 .lb-rank { color: var(--bronze); font-weight: 400; }
+
+  .lb-callsign { font-size: 15px; letter-spacing: 3px; color: var(--text-bright); text-transform: uppercase; display: flex; align-items: center; gap: 8px; }
+  .lb-row.rank-1 .lb-callsign { color: var(--gold); }
+  .ace-badge { font-size: 7px; letter-spacing: 2px; color: var(--accent); border: 1px solid var(--accent); padding: 1px 5px; opacity: 0.8; }
+
+  .lb-score { font-family: 'Oswald', sans-serif; font-size: 18px; font-weight: 400; color: var(--text-bright); letter-spacing: 1px; text-align: right; }
+  .lb-row.rank-1 .lb-score { color: var(--gold); }
+  .lb-kills { font-size: 12px; color: var(--text); text-align: right; letter-spacing: 1px; }
+  .lb-date  { font-size: 9px; color: var(--border2); text-align: right; letter-spacing: 1px; }
+
+  .empty-state { text-align: center; padding: 60px 0; color: var(--border2); }
+  .empty-state .empty-icon { font-size: 32px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state .empty-text { font-size: 11px; letter-spacing: 3px; text-transform: uppercase; }
+
+  .loading-state { text-align: center; padding: 60px 0; color: var(--text); }
+  .loading-bar { display: flex; gap: 4px; justify-content: center; margin-bottom: 12px; }
+  .loading-bar span { width: 4px; height: 16px; background: var(--accent); animation: loadPulse 1s ease infinite; }
+  .loading-bar span:nth-child(2) { animation-delay: 0.15s; }
+  .loading-bar span:nth-child(3) { animation-delay: 0.30s; }
+  .loading-bar span:nth-child(4) { animation-delay: 0.45s; }
+  @keyframes loadPulse { 0%,100%{opacity:0.2;transform:scaleY(0.5)} 50%{opacity:1;transform:scaleY(1)} }
+  .loading-text { font-size: 9px; letter-spacing: 4px; text-transform: uppercase; }
+
+  .stats-bar { display: flex; gap: 32px; padding: 16px 0; border-top: 1px solid var(--border); margin-top: 20px; flex-wrap: wrap; }
+  .stat-item { display: flex; flex-direction: column; gap: 3px; }
+  .stat-label { font-size: 8px; letter-spacing: 3px; color: var(--text); text-transform: uppercase; }
+  .stat-value { font-family: 'Oswald', sans-serif; font-size: 22px; font-weight: 300; color: var(--text-bright); letter-spacing: 1px; }
+
+  @keyframes newEntryFlash { 0%{background:rgba(200,168,75,0.25);border-color:var(--accent)} 100%{background:transparent;border-color:transparent} }
+  .lb-row.new-entry { animation: newEntryFlash 2.5s ease forwards; }
+
+  .footer { margin-top: 48px; text-align: center; font-size: 8px; letter-spacing: 3px; color: var(--border); text-transform: uppercase; }
+
+  @media (max-width: 600px) {
+    .header-title { font-size: 36px; }
+    .lb-header, .lb-row { grid-template-columns: 40px 1fr 90px 0 70px; }
+    .lb-kills { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="header">
+    <div class="header-line">Operation Belkan War · 1995</div>
+    <div class="header-title">CIPHER</div>
+    <div class="header-sub">Globale Bestenliste</div>
+  </div>
+
+  <div class="submit-panel">
+    <div class="form-row">
+      <div class="form-group">
+        <div class="form-label">Rufzeichen</div>
+        <input type="text" id="inputCallsign" class="form-input" maxlength="10" placeholder="CIPHER" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <div class="form-label">Punktzahl</div>
+        <input type="number" id="inputScore" class="form-input" min="0" max="9999999" placeholder="0" />
+      </div>
+      <div class="form-group">
+        <div class="form-label">Abschüsse</div>
+        <input type="number" id="inputKills" class="form-input" min="0" max="9999" placeholder="0" />
+      </div>
+      <button class="submit-btn" id="submitBtn" onclick="submitScore()">▶ Eintragen</button>
+    </div>
+    <div id="submitMsg"></div>
+  </div>
+
+  <div class="controls-row">
+    <div class="filter-btns">
+      <button class="filter-btn active" onclick="setFilter('all',this)">Alle</button>
+      <button class="filter-btn" onclick="setFilter('top10',this)">Top 10</button>
+      <button class="filter-btn" onclick="setFilter('ace',this)">Asse ★</button>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="loadLeaderboard()">
+      <span class="refresh-icon" id="refreshIcon">↻</span> Aktualisieren
+    </button>
+  </div>
+
+  <div class="lb-header">
+    <span>#</span>
+    <span>Rufzeichen</span>
+    <span style="text-align:right">Score</span>
+    <span style="text-align:right">Abschüsse</span>
+    <span style="text-align:right">Datum</span>
+  </div>
+
+  <div id="lbBody">
+    <div class="loading-state">
+      <div class="loading-bar"><span></span><span></span><span></span><span></span></div>
+      <div class="loading-text">Verbinde mit Server</div>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="statsBar" style="display:none">
+    <div class="stat-item"><div class="stat-label">Einträge</div><div class="stat-value" id="statTotal">—</div></div>
+    <div class="stat-item"><div class="stat-label">Höchster Score</div><div class="stat-value" id="statBest">—</div></div>
+    <div class="stat-item"><div class="stat-label">Gesamtabschüsse</div><div class="stat-value" id="statKills">—</div></div>
+    <div class="stat-item"><div class="stat-label">Ø Score</div><div class="stat-value" id="statAvg">—</div></div>
+  </div>
+
+  <div class="footer">OSEAN CONTINENTAL CONFLICT · BELKAN WAR 1995 · CLASSIFIED</div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CIPHER Leaderboard — Supabase Backend
+// ═══════════════════════════════════════════════════
+
+const SUPABASE_URL = 'https://qwfhlbnmtbrgtzqahhmr.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF3ZmhsYm5tdGJyZ3R6cWFoaG1yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgwNjQxODAsImV4cCI6MjA5MzY0MDE4MH0.7rQP-OkhEW8mWsboFgT1PS0YDIeFFv46jyEjWiey25M';
+const TABLE = 'scores';
+
+let allEntries = [];
+let currentFilter = 'all';
+let lastInsertedId = null;
+
+// ── Supabase fetch wrapper ──────────────────────────
+async function sb(path, options = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    ...options,
+    headers: {
+      'apikey': SUPABASE_KEY,
+      'Authorization': `Bearer ${SUPABASE_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': options.prefer || '',
+      ...options.headers,
+    }
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || res.statusText);
+  }
+  if (res.status === 204) return null;
+  return res.json();
+}
+
+// ── Load leaderboard ────────────────────────────────
+async function loadLeaderboard() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+
+  try {
+    const data = await sb(`${TABLE}?select=*&order=score.desc&limit=200`);
+    allEntries = data || [];
+    renderTable();
+    renderStats();
+  } catch (e) {
+    document.getElementById('lbBody').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">⚠</div>
+        <div class="empty-text">Verbindung fehlgeschlagen — ${escHtml(e.message)}</div>
+      </div>`;
+  }
+
+  btn.classList.remove('spinning');
+}
+
+// ── Submit score ────────────────────────────────────
+async function submitScore() {
+  const callsign = document.getElementById('inputCallsign').value.trim().toUpperCase();
+  const score    = parseInt(document.getElementById('inputScore').value) || 0;
+  const kills    = parseInt(document.getElementById('inputKills').value) || 0;
+  const btn      = document.getElementById('submitBtn');
+
+  if (!callsign) { setMsg('RUFZEICHEN EINGEBEN', 'err'); return; }
+  if (score <= 0) { setMsg('GÜLTIGE PUNKTZAHL EINGEBEN', 'err'); return; }
+
+  btn.disabled = true;
+  btn.textContent = '... SENDE';
+
+  try {
+    const rows = await sb(`${TABLE}?select=id`, {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: JSON.stringify({ callsign, score, kills }),
+    });
+
+    if (rows && rows[0]) lastInsertedId = rows[0].id;
+
+    await loadLeaderboard();
+    setMsg('✓ SCORE GESPEICHERT', 'ok');
+    document.getElementById('inputCallsign').value = '';
+    document.getElementById('inputScore').value    = '';
+    document.getElementById('inputKills').value    = '';
+
+    setTimeout(() => {
+      const el = document.querySelector('.lb-row.new-entry');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+
+  } catch (e) {
+    setMsg('FEHLER: ' + e.message.toUpperCase().slice(0, 40), 'err');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '▶ Eintragen';
+}
+
+function setMsg(text, type) {
+  const el = document.getElementById('submitMsg');
+  el.textContent = text;
+  el.className = type;
+  setTimeout(() => { el.textContent = ''; el.className = ''; }, 4000);
+}
+
+// ── Filter ──────────────────────────────────────────
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+function getFiltered() {
+  let d = [...allEntries];
+  if (currentFilter === 'top10') d = d.slice(0, 10);
+  if (currentFilter === 'ace')   d = d.filter(e => e.score >= 5000 || e.kills >= 20);
+  return d;
+}
+
+// ── Render ──────────────────────────────────────────
+function renderTable() {
+  const body = document.getElementById('lbBody');
+  const filtered = getFiltered();
+
+  if (filtered.length === 0) {
+    body.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">✈</div>
+        <div class="empty-text">Keine Einträge — sei der Erste</div>
+      </div>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map((e, i) => {
+    const rank      = allEntries.findIndex(x => x.id === e.id) + 1;
+    const rankClass = rank <= 3 ? `rank-${rank}` : '';
+    const isNew     = e.id === lastInsertedId ? 'new-entry' : '';
+    const isAce     = e.score >= 5000 || e.kills >= 20;
+    const medal     = String(rank).padStart(2, '0');
+    const date      = e.created_at
+      ? new Date(e.created_at).toLocaleDateString('de-DE', {day:'2-digit',month:'2-digit',year:'2-digit'})
+      : '—';
+
+    return `
+      <div class="lb-row ${rankClass} ${isNew}">
+        <div class="lb-rank">${medal}</div>
+        <div class="lb-callsign">
+          ${escHtml(e.callsign)}
+          ${isAce ? '<span class="ace-badge">ACE</span>' : ''}
+        </div>
+        <div class="lb-score">${Number(e.score).toLocaleString('de-DE')}</div>
+        <div class="lb-kills">${e.kills} kills</div>
+        <div class="lb-date">${date}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderStats() {
+  if (!allEntries.length) { document.getElementById('statsBar').style.display = 'none'; return; }
+  document.getElementById('statsBar').style.display = 'flex';
+  const total  = allEntries.length;
+  const best   = allEntries[0]?.score ?? 0;
+  const tkills = allEntries.reduce((s, e) => s + (e.kills || 0), 0);
+  const avg    = Math.round(allEntries.reduce((s, e) => s + e.score, 0) / total);
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statBest').textContent  = Number(best).toLocaleString('de-DE');
+  document.getElementById('statKills').textContent = Number(tkills).toLocaleString('de-DE');
+  document.getElementById('statAvg').textContent   = Number(avg).toLocaleString('de-DE');
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── URL auto-fill (vom Spiel weitergeleitet) ─────────
+(function() {
+  const p = new URLSearchParams(window.location.search);
+  if (p.get('callsign')) document.getElementById('inputCallsign').value = p.get('callsign').toUpperCase();
+  if (p.get('score'))    document.getElementById('inputScore').value    = p.get('score');
+  if (p.get('kills'))    document.getElementById('inputKills').value    = p.get('kills');
+})();
+
+// Enter zum Absenden
+document.addEventListener('keydown', e => { if (e.key === 'Enter') submitScore(); });
+
+// Auto-refresh alle 60s
+setInterval(loadLeaderboard, 60000);
+
+// Init
+loadLeaderboard();
+</script>
+</body>
+</html>
