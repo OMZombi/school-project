@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIPHER — Operation Belkan War</title>
+<meta name="description" content="Ace Combat inspirierter Top-Down Flug-Shooter. Story Mode, Arcade Mode, globale Rangliste.">
+<meta name="theme-color" content="#060809">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Oswald:wght@200;400;700&family=Rajdhani:wght@300;400;600&display=swap');
+
+:root {
+  --bg:#060809;--panel:#0b0f14;--border:#192330;--border2:#243040;
+  --accent:#c8a84b;--accent2:#4b8fc8;--red:#c84b4b;--green:#4bc87a;
+  --text:#7a9ab0;--text-bright:#c8dce8;--gold:#ffd060;
+  --accent-dim:rgba(200,168,75,0.08);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{background:var(--bg);color:var(--text-bright);font-family:'Share Tech Mono',monospace;overflow-x:hidden;min-height:100vh;}
+
+#radarBg{position:fixed;inset:0;pointer-events:none;z-index:0;}
+#radarBg canvas{width:100%;height:100%;}
+
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.05) 3px,rgba(0,0,0,0.05) 4px);pointer-events:none;z-index:1;}
+
+.page{position:relative;z-index:2;}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;justify-content:space-between;align-items:center;padding:14px 24px;background:rgba(6,8,9,0.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--border);}
+.nav-logo{font-family:'Oswald',sans-serif;font-size:20px;letter-spacing:5px;color:var(--text-bright);text-decoration:none;}
+.nav-logo span{color:var(--accent);}
+.nav-links{display:flex;gap:20px;}
+.nav-links a{font-size:9px;letter-spacing:3px;color:var(--text);text-decoration:none;text-transform:uppercase;transition:color .2s;}
+.nav-links a:hover{color:var(--accent);}
+@media(max-width:500px){.nav-links{display:none;}}
+
+/* HERO */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:80px 24px 60px;position:relative;}
+.hero-eyebrow{font-size:9px;letter-spacing:8px;color:var(--accent);text-transform:uppercase;margin-bottom:16px;animation:fadeUp 1s ease .2s both;}
+.hero-title{font-family:'Oswald',sans-serif;font-size:clamp(72px,18vw,156px);font-weight:700;letter-spacing:4px;line-height:.9;color:var(--text-bright);text-shadow:0 0 80px rgba(200,168,75,.25),0 0 160px rgba(200,168,75,.08);animation:fadeUp 1s ease .4s both;}
+.hero-sub{font-family:'Rajdhani',sans-serif;font-size:clamp(11px,2vw,14px);letter-spacing:10px;color:var(--text);text-transform:uppercase;margin:16px 0 48px;animation:fadeUp 1s ease .6s both;}
+.hero-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;animation:fadeUp 1s ease .8s both;}
+
+.btn-primary{font-family:'Share Tech Mono',monospace;font-size:13px;letter-spacing:4px;text-transform:uppercase;text-decoration:none;background:var(--accent);color:var(--bg);border:none;padding:16px 40px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:8px;font-weight:bold;}
+.btn-primary:hover{background:var(--gold);box-shadow:0 0 40px rgba(200,168,75,.5);transform:translateY(-2px);}
+.btn-outline{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;text-decoration:none;background:transparent;color:var(--accent);border:1px solid var(--accent);padding:15px 32px;transition:all .2s;display:inline-flex;align-items:center;gap:8px;}
+.btn-outline:hover{background:rgba(200,168,75,.1);transform:translateY(-2px);}
+.btn-outline2{font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:3px;text-transform:uppercase;text-decoration:none;background:transparent;color:var(--accent2);border:1px solid var(--accent2);padding:15px 32px;transition:all .2s;display:inline-flex;align-items:center;gap:8px;}
+.btn-outline2:hover{background:rgba(75,143,200,.1);transform:translateY(-2px);}
+
+.scroll-hint{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);font-size:8px;letter-spacing:4px;color:var(--border2);text-transform:uppercase;display:flex;flex-direction:column;align-items:center;gap:6px;animation:bounce 2s ease infinite;}
+.scroll-arrow{width:1px;height:32px;background:linear-gradient(to bottom,var(--border2),transparent);}
+@keyframes bounce{0%,100%{opacity:.4}50%{opacity:1}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+
+/* SECTIONS */
+.section{padding:80px 24px;max-width:960px;margin:0 auto;}
+.section-label{font-size:8px;letter-spacing:6px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;}
+.section-title{font-family:'Oswald',sans-serif;font-size:clamp(28px,5vw,42px);font-weight:400;color:var(--text-bright);margin-bottom:40px;}
+.divider{width:100%;height:1px;background:linear-gradient(90deg,transparent,var(--border2),rgba(200,168,75,.2),var(--border2),transparent);margin:0 auto 80px;}
+
+/* FEATURES */
+.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:2px;}
+.feature-card{background:var(--panel);border:1px solid var(--border);padding:28px 24px;transition:border-color .2s;position:relative;overflow:hidden;}
+.feature-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);transform:scaleX(0);transition:transform .3s;}
+.feature-card:hover{border-color:var(--border2);}
+.feature-card:hover::before{transform:scaleX(1);}
+.feature-icon{font-size:24px;margin-bottom:14px;}
+.feature-name{font-family:'Oswald',sans-serif;font-size:16px;letter-spacing:2px;color:var(--text-bright);margin-bottom:8px;text-transform:uppercase;}
+.feature-desc{font-family:'Rajdhani',sans-serif;font-size:13px;color:var(--text);line-height:1.7;letter-spacing:.5px;}
+
+/* MISSIONS */
+.mission-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;}
+.mission-card{border:1px solid var(--border);padding:16px;transition:all .2s;}
+.mission-card:hover{border-color:var(--accent);background:var(--accent-dim);}
+.mission-num{font-size:9px;letter-spacing:3px;color:var(--accent);margin-bottom:6px;}
+.mission-name{font-family:'Oswald',sans-serif;font-size:13px;letter-spacing:2px;color:var(--text-bright);margin-bottom:4px;}
+.mission-loc{font-size:9px;letter-spacing:2px;color:var(--text);}
+
+/* INSTALL */
+.install-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;}
+@media(max-width:600px){.install-grid{grid-template-columns:1fr;}}
+.install-card{background:var(--panel);border:1px solid var(--border);padding:28px;}
+.install-card-title{font-family:'Oswald',sans-serif;font-size:18px;letter-spacing:3px;color:var(--text-bright);margin-bottom:20px;text-transform:uppercase;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.install-step{display:flex;gap:12px;margin-bottom:14px;align-items:flex-start;}
+.install-step-num{font-size:9px;letter-spacing:2px;color:var(--accent);background:rgba(200,168,75,.1);border:1px solid rgba(200,168,75,.3);width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.install-step-text{font-family:'Rajdhani',sans-serif;font-size:13px;color:var(--text);line-height:1.6;letter-spacing:.5px;}
+.install-step-text strong{color:var(--text-bright);}
+.tag{display:inline-block;font-size:8px;letter-spacing:2px;padding:3px 8px;border:1px solid;margin:2px;text-transform:uppercase;}
+.tag-green{border-color:var(--green);color:var(--green);}
+.tag-blue{border-color:var(--accent2);color:var(--accent2);}
+.tag-gold{border-color:var(--accent);color:var(--accent);}
+
+/* FOOTER */
+footer{border-top:1px solid var(--border);padding:32px 24px;text-align:center;font-size:8px;letter-spacing:3px;color:var(--border2);text-transform:uppercase;display:flex;flex-direction:column;gap:12px;align-items:center;}
+footer a{color:var(--text);text-decoration:none;transition:color .2s;}
+footer a:hover{color:var(--accent);}
+</style>
+</head>
+<body>
+
+<div id="radarBg"><canvas id="bgCanvas"></canvas></div>
+
+<nav>
+  <a class="nav-logo" href="#"><span>C</span>IPHER</a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#missionen">Missionen</a>
+    <a href="#install">Installieren</a>
+    <a href="belkan-leaderboard.html">Rangliste</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <section class="hero">
+    <div class="hero-eyebrow">Osean Continental Conflict · 1995</div>
+    <div class="hero-title">CIPHER</div>
+    <div class="hero-sub">Logbuch eines Phantoms — Operation Belkan War</div>
+    <div class="hero-btns">
+      <a class="btn-primary" href="belkan-war.html">&#9654; Jetzt Spielen</a>
+      <a class="btn-outline" href="belkan-leaderboard.html">&#127760; Rangliste</a>
+      <a class="btn-outline2" href="#install">&#128242; Als App</a>
+    </div>
+    <div class="scroll-hint">
+      <div class="scroll-arrow"></div>
+      Mehr erfahren
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="section" id="features">
+    <div class="section-label">Was dich erwartet</div>
+    <div class="section-title">Features</div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📖</div>
+        <div class="feature-name">Story Mode</div>
+        <div class="feature-desc">7 Missionen mit Briefing, Lagetext und Zielen. Von der Grenzüberquerung bis zum finalen Duell gegen PIXY über dem Avalon Dam.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">∞</div>
+        <div class="feature-name">Arcade Mode</div>
+        <div class="feature-desc">Endlosmodus. Alle 5 Wellen eine neue Tier-Stufe — schwerere Gegner, schnellere Projektile, stärkere Bosse. Wie weit kommst du?</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🌐</div>
+        <div class="feature-name">Globale Rangliste</div>
+        <div class="feature-desc">Tritt gegen Spieler weltweit an. Scores werden live synchronisiert. Top-Piloten erhalten den ACE-Status.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📲</div>
+        <div class="feature-name">Offline-fähig</div>
+        <div class="feature-desc">Als PWA installierbar. Läuft vollständig offline. Wenn du online bist, wird die Rangliste automatisch synchronisiert.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎮</div>
+        <div class="feature-name">Touch + Keyboard</div>
+        <div class="feature-desc">Virtueller Joystick für Mobile. WASD / Pfeiltasten und Space für Desktop. Vollständig responsiv auf allen Geräten.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">✈</div>
+        <div class="feature-name">7 Gegnertypen</div>
+        <div class="feature-desc">Fighter, Heavy, Stealth, Interceptor, Gunship, Bomber — und 3 Bosskategorien mit eigenem Angriffsmuster.</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="section" id="missionen">
+    <div class="section-label">Story Mode</div>
+    <div class="section-title">7 Missionen</div>
+    <div class="mission-grid">
+      <div class="mission-card"><div class="mission-num">MISSION 01</div><div class="mission-name">ALPHA DAGGER</div><div class="mission-loc">Ustio · Grenzübergang</div></div>
+      <div class="mission-card"><div class="mission-num">MISSION 02</div><div class="mission-name">TANGO LINE</div><div class="mission-loc">Hoffnung · Belka</div></div>
+      <div class="mission-card"><div class="mission-num">MISSION 03</div><div class="mission-name">IRON RAMPART</div><div class="mission-loc">Schayne Plains · Bomber</div></div>
+      <div class="mission-card"><div class="mission-num">MISSION 04</div><div class="mission-name">VALKYRIE</div><div class="mission-loc">Glatisant · GELB-Staffel</div></div>
+      <div class="mission-card"><div class="mission-num">MISSION 05</div><div class="mission-name">GEHENNA</div><div class="mission-loc">Anfang · Massenangriff</div></div>
+      <div class="mission-card"><div class="mission-num">MISSION 06</div><div class="mission-name">ZERO REQUIEM</div><div class="mission-loc">Mount Schirm · Nuklear</div></div>
+      <div class="mission-card" style="border-color:rgba(200,75,75,.4);background:rgba(200,75,75,.03)">
+        <div class="mission-num" style="color:var(--red)">MISSION 07 · FINAL</div>
+        <div class="mission-name">JUDGEMENT DAY</div>
+        <div class="mission-loc">Avalon Dam · PIXY — Morgan</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="divider"></div>
+
+  <section class="section" id="install">
+    <div class="section-label">Offline spielen</div>
+    <div class="section-title">Als App installieren</div>
+    <div class="install-grid">
+      <div class="install-card">
+        <div class="install-card-title">🤖 Android (PWA) <span class="tag tag-green">Einfach</span></div>
+        <div class="install-step"><div class="install-step-num">1</div><div class="install-step-text">Diese Seite in <strong>Chrome</strong> öffnen</div></div>
+        <div class="install-step"><div class="install-step-num">2</div><div class="install-step-text">Menü <strong>⋮</strong> → <strong>„Zum Startbildschirm hinzufügen"</strong></div></div>
+        <div class="install-step"><div class="install-step-num">3</div><div class="install-step-text"><strong>Hinzufügen</strong> bestätigen — fertig!</div></div>
+        <div style="margin-top:16px">
+          <span class="tag tag-green">✓ Offline</span>
+          <span class="tag tag-blue">✓ Rangliste wenn online</span>
+          <span class="tag tag-gold">✓ Kein App Store</span>
+        </div>
+      </div>
+      <div class="install-card">
+        <div class="install-card-title">📦 APK-Datei <span class="tag tag-blue">Fortgeschritten</span></div>
+        <div class="install-step"><div class="install-step-num">1</div><div class="install-step-text"><strong>pwabuilder.com</strong> öffnen</div></div>
+        <div class="install-step"><div class="install-step-num">2</div><div class="install-step-text">URL eingeben: <strong style="color:var(--accent);font-size:10px">omzombi.github.io/school-project</strong></div></div>
+        <div class="install-step"><div class="install-step-num">3</div><div class="install-step-text"><strong>„Package for stores"</strong> → <strong>Android</strong> → <strong>APK</strong> herunterladen</div></div>
+        <div class="install-step"><div class="install-step-num">4</div><div class="install-step-text">APK auf Handy → installieren (<strong>„Unbekannte Quellen"</strong> in Einstellungen erlauben)</div></div>
+        <div style="margin-top:16px">
+          <span class="tag tag-green">✓ Offline</span>
+          <span class="tag tag-blue">✓ Rangliste wenn online</span>
+          <span class="tag tag-gold">✓ Echte APK</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div>
+      <a href="belkan-war.html">▶ Spiel starten</a> &nbsp;·&nbsp;
+      <a href="belkan-leaderboard.html">Rangliste</a> &nbsp;·&nbsp;
+      <a href="https://github.com/OMZombi/school-project" target="_blank">GitHub</a>
+    </div>
+    <div>CIPHER — OPERATION BELKAN WAR · OSEAN CONTINENTAL CONFLICT · 1995</div>
+    <div style="color:var(--border)">Fan Project · Inspired by Ace Combat Zero</div>
+  </footer>
+
+</div>
+
+<script>
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+resize(); window.addEventListener('resize', resize);
+
+const stars = Array.from({length:130}, () => ({
+  x: Math.random()*1920, y: Math.random()*1080,
+  r: Math.random()*1.2+.2, speed: Math.random()*.3+.05, alpha: Math.random()*.4+.1
+}));
+
+const blips = Array.from({length:8}, () => ({
+  angle: Math.random()*Math.PI*2, dist: Math.random()*.8+.1, alpha: 0
+}));
+let radarAngle = 0;
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const W = canvas.width, H = canvas.height;
+
+  // Stars
+  stars.forEach(s => {
+    s.y += s.speed;
+    if (s.y > H) { s.y = 0; s.x = Math.random()*W; }
+    ctx.beginPath();
+    ctx.arc(s.x*(W/1920), s.y*(H/1080), s.r, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(180,200,220,${s.alpha})`;
+    ctx.fill();
+  });
+
+  // Radar
+  const rx = W*.82, ry = H*.3;
+  const rr = Math.min(W*.2, H*.28);
+  ctx.save();
+  ctx.globalAlpha = .1;
+  for (let i=1; i<=4; i++) {
+    ctx.beginPath(); ctx.arc(rx, ry, rr*i/4, 0, Math.PI*2);
+    ctx.strokeStyle='#c8a84b'; ctx.lineWidth=.5; ctx.stroke();
+  }
+  ctx.beginPath(); ctx.moveTo(rx-rr,ry); ctx.lineTo(rx+rr,ry); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(rx,ry-rr); ctx.lineTo(rx,ry+rr); ctx.stroke();
+
+  radarAngle += .007;
+  ctx.save(); ctx.translate(rx, ry); ctx.rotate(radarAngle);
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,rr,-.5,.5); ctx.closePath();
+  ctx.fillStyle='rgba(200,168,75,.07)'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(rr,0);
+  ctx.strokeStyle='rgba(200,168,75,.5)'; ctx.lineWidth=1; ctx.stroke();
+  ctx.restore();
+
+  blips.forEach(b => {
+    const diff = ((radarAngle-b.angle)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+    if (diff < .15) b.alpha=1; else b.alpha*=.984;
+    if (b.alpha < .01) return;
+    const bx=rx+Math.cos(b.angle)*rr*b.dist, by=ry+Math.sin(b.angle)*rr*b.dist;
+    ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI*2);
+    ctx.fillStyle=`rgba(75,200,122,${b.alpha*1.2})`;
+    ctx.shadowColor='#4bc87a'; ctx.shadowBlur=8; ctx.fill(); ctx.shadowBlur=0;
+  });
+
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+draw();
+</script>
+</body>
+</html>
