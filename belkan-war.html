@@ -34,11 +34,12 @@
     color: var(--text-bright);
     font-family: 'Share Tech Mono', monospace;
     overflow: hidden;
-    height: 100%;
-    width: 100%;
+    height: 100dvh;
+    width: 100dvw;
     margin: 0;
     padding: 0;
-    position: relative;
+    position: fixed;
+    top: 0; left: 0;
   }
 
   #gameWrapper {
@@ -2105,15 +2106,16 @@ if ('serviceWorker' in navigator) {
 // ── Responsive scaling ─────────────────────────────────
 function scaleGame() {
   const wrapper = document.getElementById('gameWrapper');
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vw = window.innerWidth  || document.documentElement.clientWidth;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
   const scale = Math.min(vw / 800, vh / 600);
-  // Use transform with explicit translation to guarantee centering
-  wrapper.style.position = 'absolute';
+  wrapper.style.position = 'fixed';
   wrapper.style.left = '50%';
   wrapper.style.top = '50%';
   wrapper.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
   wrapper.style.transformOrigin = 'center center';
+  // Force body background to cover any gaps
+  document.body.style.background = 'var(--bg, #060809)';
 }
 scaleGame();
 window.addEventListener('resize', scaleGame);
